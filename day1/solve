@@ -1,5 +1,10 @@
 #! /bin/bash
 
+do-it() {
+  { "$1" -n 3 | awk '{ print $2 }' && echo '* * p'; } | dc
+}
+
 mkdir -p answer
 
-sort | uniq -c | sort -rn | { head -n 3 | awk '{ print $2 }' && echo '* * p'; } | dc >answer/part1
+sort | uniq -c | sort -rn |
+  tee >(do-it head >answer/part1) >(do-it tail >answer/part2) >/dev/null
