@@ -1,34 +1,59 @@
 #! /bin/sh
 
-sed 's/./&\n/g' | awk '
-BEGIN {
-  # HELPERS
-  # f: "fixup" for remainder calculation
-  #    numerator -- numerator*
-  #    dc uses sign-preserving remainder, not natural modulus, so for negatives
-  #    we do the manual wraparound; we get to assume the negative is > -5.
-  #    Hard code the 6: the letters will not change.
-  print "[6+]sf"
-  # m: "main" algorithm
-  #    acc current adjustment -- acc
-  #    Adjust the current position, then add (6-current) to acc.
-  #    -d0>f6%: compute (current - adjustment) mod 6
-  #    -6+: compute acc - current + 6
-  print "[-d0>f6%-6+]sm"
+run() {
+  awk '
+  BEGIN {
+    # HELPERS
+    # f: "fixup" for remainder calculation
+    #    numerator -- numerator*
+    #    dc uses sign-preserving remainder, not natural modulus, so for negatives
+    #    we do the manual wraparound; we get to assume the negative is > -5.
+    #    Hard code the 6: the letters will not change.
+    print "[6+]sf"
+    # m: "main" algorithm
+    #    acc current adjustment -- acc
+    #    Adjust the current position, then add (6-current) to acc.
+    #    -d0>f6%: compute (current - adjustment) mod 6
+    #    -6+: compute acc - current + 6
+    print "[-d0>f6%-6+]sm"
 
-  # PROGRAMS: push adjustment, compute, push new current position
-  print "[0lmx0]sr"
-  print "[1lmx1]so"
-  print "[2lmx2]sy"
-  print "[3lmx3]sg"
-  print "[4lmx4]sb"
-  print "[5lmx5]sv"
+    # PROGRAMS: push adjustment, compute, push new current position
+    print "[0lmx0]sr"
+    print "[1lmx1]so"
+    print "[2lmx2]sy"
+    print "[3lmx3]sg"
+    print "[4lmx4]sb"
+    print "[5lmx5]sv"
 
-  # stack state: accumulated distance, current position relative to r
-  # roygbv
-  # 012345
-  print 0, 0
+    # stack state: accumulated distance, current position relative to r
+    # roygbv
+    # 012345
+    print 0, 0
+  }
+  /[roygbv]/ { printf "l%sx", $0 }
+  END { print "rp" }
+  ' | dc
 }
-/[roygbv]/ { printf "l%sx", $0 }
-END { print "rp" }
-' | dc
+
+make_longest() {
+  awk '
+  function emit_program(key) {
+    for (i=0; i < a[key]; ++i)
+      print key
+  }
+  { a[$0]++ }
+  END {
+    emit_program("r")
+    emit_program("v")
+    emit_program("b")
+    emit_program("g")
+    emit_program("y")
+    emit_program("o")
+  }
+  '
+}
+
+mkdir -p answer
+
+sed 's/./&\n/g' |
+  tee >(run >answer/part1) >(make_longest | run >answer/part2) >/dev/null
