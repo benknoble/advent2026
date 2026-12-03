@@ -2,7 +2,8 @@
 
 (module+ main
   (define v (read-input (current-input-port)))
-  (part1 v))
+  (part1 v)
+  (part2 v))
 
 ;; -> (vectorof exact-integer?)
 ;; Each item corresponds to a row; each integer marks the column bits containing
@@ -41,3 +42,25 @@
       (if (= mask (bitwise-and mask row row2))
           1
           0))))
+
+(define (part2 v)
+  ;; assume input is square
+  (define N (vector-length v))
+  (+ (part1 v)
+     (for/sum ([_row (in-vector v)]
+               [y (in-naturals)])
+       (for/sum ([x (in-range N)])
+         ;; θ = {θx, θy} describes an angle from top-left of square to top-right
+         (for*/sum ([angle-x (in-range 1 N)]
+                    [angle-y (in-range 1 N)]
+                    #:do [(define xs (list x (+ x angle-x) (+ x angle-x (- angle-y)) (- x angle-y)))
+                          (define ys (list y (+ y angle-y) (+ y angle-x    angle-y)  (+ y angle-x)))]
+                    #:when (for/and ([x (in-list xs)]
+                                     [y (in-list ys)])
+                             (and (< -1 x N) (< -1 y N))))
+           (if (for/and ([x (in-list xs)]
+                         [y (in-list ys)])
+                 (not (zero? (bitwise-and (vector-ref v y)
+                                          (arithmetic-shift 1 x)))))
+               1
+               0))))))
