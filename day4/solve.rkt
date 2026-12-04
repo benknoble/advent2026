@@ -3,14 +3,19 @@
 (module+ main
   (require racket/port)
   (define xs (port->lines (current-input-port)))
-  (part1 xs))
+  (part1 xs)
+  (part2 xs))
 
 (require racket/set
+         racket/string
          qi)
 
 (define (part1 xs)
   (for/sum ([x (in-list xs)])
     (minimum-instructions x)))
+
+(define (part2 xs)
+  (minimum-instructions (string-append* xs)))
 
 (define (minimum-instructions x)
   (define n
