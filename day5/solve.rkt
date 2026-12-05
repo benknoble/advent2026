@@ -2,7 +2,8 @@
 
 (module+ main
   (define bs (parse (current-input-port)))
-  (part1 bs))
+  (part1 bs)
+  (part2 bs))
 
 (require racket/match
          racket/port
@@ -57,6 +58,23 @@
                   fs)))
     (values (sequence-append s next)
             next)))
+
+(define (part2 bs)
+  (define limit 9999)
+  (let loop ([seen (set 0)]
+             [q (set 0)])
+    (cond
+      [(set-empty? q) (for/sum ([n (in-set seen)]) n)]
+      [else
+       (define next
+         (for*/set ([x (in-set q)]
+                    [b (in-list bs)]
+                    [bx (in-value (b x))]
+                    #:unless (or (> bx limit)
+                                 (set-member? seen bx)))
+           bx))
+       (loop (set-union seen next)
+             next)])))
 
 (define (parse in)
   (map parse-button (port->list read in)))
