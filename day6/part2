@@ -1,0 +1,30 @@
+I found that, in my visualization:
+
+- 2026 is 14 nodes right, 13 down from the top-left corner
+- 1 is 28 R, 5 D
+- 2 is 10 R, 34 D
+- 3 is 37 R, 10 D
+
+We can translate, rotate, or flip the grid into position. We need at most one
+flip and one rotation, so
+
+F = {1,-1} (since (x,y) ↦ {(x,y), (-x,y)})
+R(x,y) ↦ {(x,y), (-y,x), (-x,-y), (y,-x)}
+
+f : top-left ↦ puzzle
+f(x,y) = (F * Rx(x,y) + Δx,
+              Ry(x,y) + Δy)
+
+Our equations are
+
+47 = F * Rx(28, 5) + Δx
+29 = F * Rx(10,34) + Δx
+56 = F * Rx(37,10) + Δx
+30 =     Ry(28, 5) + Δy
+59 =     Ry(10,34) + Δy
+35 =     Ry(37,10) + Δy
+
+The y equations quickly yield only no rotation and Δy = 25, which gets us to no
+flip (F = 1) and Δx = 19 in the x equations.
+
+Final answer: (14,13) + (19,25) = (33,38) [input without parens]
