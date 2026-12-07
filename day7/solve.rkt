@@ -2,24 +2,17 @@
 
 (module+ main
   (define clues (parse (current-input-port)))
-  (define eqs (find-equal-clues clues))
-  (part1 clues eqs)
-  ;; (search "FFQC" clues)
-  (part2 clues eqs))
+  (part1 clues)
+  (part2 clues))
 
 (require racket/function
          racket/match
          racket/set
-         qi)
+         math/matrix)
 
-(define (part1 clues eqs)
+(define (part1 clues)
   (match-define-values {pos _}
-    (search "SHOVEL" clues eqs))
-  pos)
-
-(define (part2 clues eqs)
-  (match-define-values {pos _}
-    (search "X" clues eqs))
+    (search "SHOVEL" clues))
   pos)
 
 ;; recorded positions
@@ -27,90 +20,120 @@
 (struct from [dx dy other] #:transparent)
 (struct between [one other] #:transparent)
 
-;; (-> key (hash/c key (setof clue)) (hash/c key (setof key)) (setof key)
+;; (-> key (hash/c key (setof clue))
 ;;     (values (or/c #f at?) (hash/c key (setof clue))))
 ;; Returns the position P of key *and* a new clues mapping with clues[key]=P.
-;; The "searching" set helps us bail when trying to resolve one clue would
-;; recursively implicate itself.
-(define (search key clues equivalent [searching (set key)])
-  ;; iterate each possible clue for the key, stopping once one yields the
-  ;; position or we run out (and try a different strategy then)
-  (eprintln `(search ,key))
+(define (search key clues)
   (let loop ([clues clues]
              [key-clues (hash-ref clues key (set))])
     (cond
       [(set-empty? key-clues)
-       ;; Need to pin it down some other way:
-       (match (hash-ref equivalent key #f)
-         [(? (flow (and set? (not set-empty?))) equivalent-keys)
-          (eprintln `(trying equivalent keys for ,key : ,(set->list equivalent-keys)))
-          ;; 1. Try equivalent keys, and mark them all if we find one.
-          (let loop ([clues clues]
-                     [eq equivalent-keys])
-            (cond
-              [(set-empty? eq) (values #f clues)]
-              [else
-               (define new-key (set-first eq))
-               ;; don't keep considering already considered clues, or we get
-               ;; stuck in a loop
-               (define eq* (hash-set equivalent key (set-rest eq)))
-               (match/values (search new-key clues eq* (set-add searching new-key))
-                 [{(at x y) clues*}
-                  (eprintln `(key ,key at ,x ,y))
-                  (values (at x y)
-                          (for/fold ([clues clues*])
-                                    ([eq-key (in-set equivalent-keys)])
-                            (hash-set clues eq-key (at x y))))]
-                 [{_ clues*} (loop clues* (set-rest eq))])]))]
-         [(or #f (? set-empty?))
-          ;; 2. Gather "reverse clues" about it. That is, find clues that mention
-          ;;    key on the RHS that are not currently in the search tree.
-          #;#; ;; currently we just, uh, error out here
-          (define reverse-clues
-            (for/hash ([(other clue) (in-hash clues)]
-                       #:when (and (not (set-member? searching other))
-                                   (clue-rhs-contains-key? clue key)))
-              (values other clue)))
-          (error `(todo key ,key))
-          (eprintln `(no clues or equivalents for ,key))
-          (values #f clues)])]
+       (values #f clues)]
       [else
        (match (set-first key-clues)
-         [(at x y)
-          (eprintln `(key ,key at ,x ,y))
-          (values (at x y) clues)]
+         [(at x y) (values (at x y) clues)]
          [(from dx dy other)
           (define-values {pos clues*}
-            (search other clues equivalent (set-add searching other)))
+            (search other clues))
           (match pos
             [#f (loop clues* (set-rest key-clues))]
             [(at x y) (define pos (at (+ x dx) (+ y dy)))
-                      (eprintln `(key ,key ,pos))
                       (values pos (hash-set clues* key (set pos)))])]
          [(between one other)
           (define-values {one-pos clues*}
-            (search one clues equivalent (set-union searching (set one other))))
+            (search one clues))
           (match one-pos
             [#f (loop clues* (set-rest key-clues))]
             [(at onex oney)
              (define-values {other-pos clues**}
-               (search other clues* equivalent (set-add searching other)))
+               (search other clues*))
              (match other-pos
                [#f (loop clues** (set-rest key-clues))]
                [(at otherx othery)
                 (define pos (at (/ (+ onex otherx) 2)
                                 (/ (+ oney othery) 2)))
-                (eprintln `(key ,key ,pos))
                 (values pos (hash-set clues** key pos))])])])])))
 
-(define (clue-rhs-contains-key? clue key)
-  (match clue
-    [(from _ _ (== key)) #t]
-    [(or (between (== key) _)
-         (between _ (== key))) #t]
-    [_ #f]))
+(define (part2 clues)
+  (match-define (linear-equation A X B)
+    (make-linear-equation clues))
+  ;; no matrix-solve: A is not square
+  (define solution (matrix-row-echelon (matrix-augment (list A B)) #t #t))
+  (define j (hash-ref X "X"))
+  (define row
+    (for/first ([row (in-list (matrix-rows solution))]
+                #:when (= (matrix-ref row 0 j) 1))
+      row))
+  ;; last 2 are the "B" matrix coordinates
+  (define L (matrix-num-cols row))
+  (at (matrix-ref row 0 (- L 2))
+      (matrix-ref row 0 (- L 1))))
+
+;; AX = B
+;; in our case, x is a matrix of 2 variables (columns): x and y coordinates
+;; A : matrix MxN
+;; X : records which key is which row in the x matrix (effectively Nx2)
+;; B : matrix Mx2
+(struct linear-equation [A X B])
+
+(define (make-linear-equation clues)
+  (define X
+    ;; sorting not strictly required, but might be helpful when debugging or
+    ;; visualizing
+    (for/hash ([(k i) (in-indexed (sort (set->list (find-all-variables clues)) string<?))])
+      (values k i)))
+  (define N (hash-count X))
+  (define equations
+    (for*/list ([(k cs) (in-hash clues)]
+                [c (in-set cs)])
+      (make-equation k c X N)))
+  (define A (list*->matrix (map car equations)))
+  (define B (list*->matrix (map cadr equations)))
+  (linear-equation A X B))
+
+;; one row of A, B in AX=B
+(define (make-equation k c X N)
+  (define k-X (hash-ref X k))
+  (match c
+    [(at x y)
+     ;; K = (x,y)
+     (list (for/list ([i (in-range N)])
+             (if (= i k-X) 1 0))
+           (list x y))]
+    [(from x y other)
+     ;; K - other = (x,y)
+     (define other-X (hash-ref X other))
+     (list (for/list ([i (in-range N)])
+             (cond
+               [(= i k-X) 1]
+               [(= i other-X) -1]
+               [else 0]))
+           (list x y))]
+    [(between one other)
+     ;; K = (one + other)/2 ⇔ 2K - one - other = 0
+     (define one-X (hash-ref X one))
+     (define other-X (hash-ref X other))
+     (list (for/list ([i (in-range N)])
+             (cond
+               [(= i k-X) 2]
+               [(or (= i one-X) (= i other-X)) -1]
+               [else 0]))
+           (list 0 0))]))
+
+(define (find-all-variables clues)
+  (apply set-union
+         (list->set (hash-keys clues))
+         (for*/list ([cs (in-hash-values clues)]
+                     [c (in-set cs)])
+           (match c
+             [(at _ _) (set)]
+             [(from _ _ o) (set o)]
+             [(between one other)
+              (set one other)]))))
 
 (define (parse in)
+  (define (update-clues clues key clue)
+    (hash-update clues key (curryr set-add clue) (set)))
   ;; Also, I noticed that some clues make some nodes identical:
   ;;   X is x,y from A
   ;;   Y is x,y from A
@@ -129,45 +152,10 @@
       ;; all exact coordinates are positive, thankfully
       [(regexp #px"^(\\w+) is at (\\d+),(\\d+)$"
                (list _ key (app string->number x) (app string->number y)))
-       (update-hash-set clues key (at x y))]
+       (update-clues clues key (at x y))]
       [(regexp #px"^(\\w+) is ([+-]\\d+),([+-]\\d+) from (\\w+)$"
                (list _ key (app string->number dx) (app string->number dy) other))
-       (update-hash-set clues key (from dx dy other))]
+       (update-clues clues key (from dx dy other))]
       [(regexp #px"^(\\w+) is between (\\w+) and (\\w+)$"
                (list _ key one other))
-       (update-hash-set clues key (between one other))])))
-
-(define (find-equal-clues clues)
-  (for*/fold ([eq (hash)])
-             ([(key key-clues) (in-hash clues)]
-              [key-clue (in-set key-clues)])
-    (define search-other-clues
-      (for*/fold ([eq eq])
-                 ([(other other-clues) (in-hash (hash-remove clues key))]
-                  [other-clue (in-set other-clues)]
-                  #:when (clue-equivalent? key-clue other-clue))
-        (~> {eq}
-            (update-hash-set key other)
-            (update-hash-set other key))))
-    ;; search *same* clues (case 2)
-    (for/fold ([eq search-other-clues])
-              ([key-clue* (in-set (set-remove key-clues key-clue))])
-      (match* {key-clue key-clue*}
-        [{(from x y A) (from x y B)}
-         (~> {eq}
-             (update-hash-set A B)
-             (update-hash-set B A))]
-        [{_ _} eq]))))
-
-;; only handles cases 1 and 3 above
-(define (clue-equivalent? c1 c2)
-  (or (equal? c1 c2)
-      (match* {c1 c2}
-        [{(between one other) (between other one)} #t]
-        [{_ _} #f])))
-
-(define (update-hash-set h k v)
-  (hash-update h k (curryr set-add v) (set)))
-
-(define (eprintln v)
-  (println v (current-error-port)))
+       (update-clues clues key (between one other))])))
