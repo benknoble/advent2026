@@ -47,9 +47,10 @@
   ;; assume input is square
   (define N (vector-length v))
   (+ (part1 v)
-     (for/sum ([_row (in-vector v)]
+     (for/sum ([row (in-vector v)]
                [y (in-naturals)])
-       (for/sum ([x (in-range N)])
+       (for/sum ([x (in-range N)]
+                 #:unless (zero? (bitwise-and row (arithmetic-shift 1 x))))
          ;; θ = {θx, θy} describes an angle from top-left of square to top-right
          (for*/sum ([angle-x (in-range 1 N)]
                     [angle-y (in-range 1 N)]
