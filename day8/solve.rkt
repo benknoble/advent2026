@@ -2,7 +2,8 @@
 
 (module+ main
   (define input (parse (current-input-port)))
-  (part1 input))
+  (part1 input)
+  (part2 input))
 
 (require racket/match
          racket/port
@@ -12,6 +13,11 @@
 
 (define (part1 input)
   (password-string input))
+
+(define (part2 input)
+  (match input
+    [(params seed start length)
+     (password-string (params seed (+ start #e1e14) length))]))
 
 (define/match (password-string _p)
   [{(params seed start length)}
