@@ -49,54 +49,38 @@
 (define (connected-horizontal? n)
   (or (and (goes-right? (left n))
            (goes-left? (right n)))
-      ;; at least one horizontal neighbor and no vertical neighbors are
-      ;; connected
       (and (blocked-up? (up n))
-           (blocked-down? (down n))
-           (not (blocked-left? (left n)))
-           (not (blocked-right? (right n))))))
+           (blocked-down? (down n)))))
 
 (define (connected-vertical? n)
   (or (and (goes-up? (down n))
            (goes-down? (up n)))
-      ;; at least one vertical neighbor and no horizontal neighbors are
-      ;; connected
       (and (blocked-left? (left n))
-           (blocked-right? (right n))
-           (not (blocked-down? (down n)))
-           (not (blocked-up? (up n))))))
+           (blocked-right? (right n)))))
 
 (define (connected-F? n)
   (or (and (goes-left? (right n))
            (goes-up? (down n)))
       (and (blocked-left? (left n))
-           (blocked-up? (up n))
-           (not (blocked-right? (right n)))
-           (not (blocked-down? (down n))))))
+           (blocked-up? (up n)))))
 
 (define (connected-7? n)
   (or (and (goes-right? (left n))
            (goes-up? (down n)))
       (and (blocked-right? (right n))
-           (blocked-up? (up n))
-           (not (blocked-left? (left n)))
-           (not (blocked-down? (down n))))))
+           (blocked-up? (up n)))))
 
 (define (connected-L? n)
   (or (and (goes-left? (right n))
            (goes-down? (up n)))
       (and (blocked-left? (left n))
-           (blocked-down? (down n))
-           (not (blocked-right? (right n)))
-           (not (blocked-up? (up n))))))
+           (blocked-down? (down n)))))
 
 (define (connected-J? n)
   (or (and (goes-right? (left n))
            (goes-down? (up n)))
       (and (blocked-right? (right n))
-           (blocked-down? (down n))
-           (not (blocked-left? (left n)))
-           (not (blocked-up? (up n))))))
+           (blocked-down? (down n)))))
 
 ;; The following use not-open? to avoid being too eager when the corresponding
 ;; side is unplaced, since (for example)
