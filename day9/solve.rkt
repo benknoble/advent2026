@@ -106,31 +106,25 @@
 ;; but we don't really learn if we can constrain placement from that. Note that
 ;; negating (for example) blocked-left? turns into
 ;;
-;;    (and (not (blocked? t))
-;;         (or (equal? #\. t)
-;;             (goes-right? t)))
+;;    (or (equal? #\. t) (goes-right? t))
 ;;
 ;; so we don't need to check goes-right? when we check (not blocked-left?), but
 ;; we do still need to check the simple cases in the corner connections above.
 (define (blocked-left? t)
-  (or (blocked? t)
-      (and (not-open? t)
-           (not (goes-right? t)))))
+  (and (not-open? t)
+       (not (goes-right? t))))
 
 (define (blocked-right? t)
-  (or (blocked? t)
-      (and (not-open? t)
-           (not (goes-left? t)))))
+  (and (not-open? t)
+       (not (goes-left? t))))
 
 (define (blocked-up? t)
-  (or (blocked? t)
-      (and (not-open? t)
-           (not (goes-down? t)))))
+  (and (not-open? t)
+       (not (goes-down? t))))
 
 (define (blocked-down? t)
-  (or (blocked? t)
-      (and (not-open? t)
-           (not (goes-up? t)))))
+  (and (not-open? t)
+       (not (goes-up? t))))
 
 (define (goes-right? t)
   (set-member? (set #\- #\F #\L) t))
@@ -143,9 +137,6 @@
 
 (define (goes-down? t)
   (set-member? (set #\| #\F #\7) t))
-
-(define (blocked? t)
-  (set-member? (set #f #\#) t))
 
 (define (not-open? t)
   (not (equal? #\. t)))
