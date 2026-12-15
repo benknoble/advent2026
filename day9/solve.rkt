@@ -17,7 +17,7 @@
 
 (struct pos [row col] #:transparent)
 ;; a trace is either #\F, #\7, #\L, #\J, #\|, #\-, or a wall (#\#) or damaged trace (#\.)
-(struct board [width height pos->trace trace->pos])
+(struct board [width height pos->trace damaged-locations])
 
 (define (part1 b)
   (board-cost (fill-traces b)))
@@ -35,7 +35,7 @@
 
 (define (fill-traces-step b)
   (for/fold ([b b])
-            ([p (in-set (hash-ref (board-trace->pos b) #\.))])
+            ([p (in-set (board-damaged-locations b))])
     (define n (board-neighbors b p))
     (cond
       [(connected-horizontal? n) (board-set b p #\-)]
@@ -171,12 +171,13 @@
   (hash-ref (board-pos->trace b) p #f))
 
 (define (board-set b p t)
-  (match-define (board w h p->t t->p) b)
-  (define t->p*
-    (~> (t->p)
-        (hash-set-add t p)
-        (hash-set-remove (board-ref b p) p)))
-  (board w h (hash-set p->t p t) t->p*))
+  (match-define (board w h p->t d) b)
+  ;; we never (board-set b p #\.), so I'm not going to handle that case
+  (define d*
+    (match (board-ref b p)
+      [#\. (set-remove d p)]
+      [_ d]))
+  (board w h (hash-set p->t p t) d*))
 
 (define (board-neighbors b p)
   (match-define (pos row col) p)
@@ -211,16 +212,17 @@
        [(or #\# #\.) 0])))
 
 (define (parse in)
-  (for*/fold ([pos->trace (hash)] [trace->pos (hash)]
+  (for*/fold ([pos->trace (hash)] [d (set)]
               [w 0] [h 0]
-              #:result (board w h pos->trace trace->pos))
+              #:result (board w h pos->trace d))
              ([(line row) (in-indexed (in-lines in))]
               [(trace col) (in-indexed line)])
     (define p (pos row col))
     (values (hash-set pos->trace p trace)
-            (hash-set-add trace->pos trace p)
+            (if (equal? trace #\.) (set-add d p) d)
             row col)))
 
+#;#;
 (define (hash-set-add h k v)
   (hash-update h k (flow (set-add v)) (set)))
 
