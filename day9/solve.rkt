@@ -53,8 +53,8 @@
       ;; connected
       (and (blocked-up? (up n))
            (blocked-down? (down n))
-           (or (goes-right? (left n))
-               (goes-left? (right n))))))
+           (not (blocked-left? (left n)))
+           (not (blocked-right? (right n))))))
 
 (define (connected-vertical? n)
   (or (and (goes-up? (down n))
@@ -63,8 +63,8 @@
       ;; connected
       (and (blocked-left? (left n))
            (blocked-right? (right n))
-           (or (goes-up? (down n))
-               (goes-down? (up n))))))
+           (not (blocked-down? (down n)))
+           (not (blocked-up? (up n))))))
 
 (define (connected-F? n)
   (or (and (goes-left? (right n))
