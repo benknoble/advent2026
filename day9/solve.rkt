@@ -164,19 +164,12 @@
   (board w h (hash-set p->t p t) d*))
 
 (define (board-neighbors b p)
-  (match-define (pos row col) p)
-  (make-hash
-   (append
-    (for/list ([dx '(-1 1)]
-               #:do [(define p* (pos row (+ dx col)))
-                     (define t (board-ref b p*))]
-               #:when t)
-      (cons (match dx [-1 'left] [1 'right]) t))
-    (for/list ([dy '(-1 1)]
-               #:do [(define p* (pos (+ dy row) col))
-                     (define t (board-ref b p*))]
-               #:when t)
-      (cons (match dy [-1 'up] [1 'down]) t)))))
+  (for/hash ([f (list pos-left pos-right pos-up pos-down)]
+             [k '(left right up down)]
+             #:do [(define p* (f p))
+                   (define t (board-ref b p*))]
+             #:when t)
+    (values k t)))
 
 (define-flow left (hash-ref 'left #f))
 (define-flow right (hash-ref 'right #f))
@@ -194,6 +187,15 @@
        [#\L 11]
        [#\J 13]
        [(or #\# #\.) 0])))
+
+(define (make-pos-dir drow dcol)
+  (match-lambda
+    [(pos row col) (pos (+ row drow) (+ col dcol))]))
+
+(define pos-left (make-pos-dir 0 -1))
+(define pos-right (make-pos-dir 0 1))
+(define pos-up (make-pos-dir -1 0))
+(define pos-down (make-pos-dir 1 0))
 
 (define (parse in)
   (for*/fold ([pos->trace (hash)] [d (set)]
