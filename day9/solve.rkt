@@ -115,17 +115,21 @@
   (and (not-open? t)
        (not (goes-up? t))))
 
+(define goes-right (set #\- #\F #\L))
 (define (goes-right? t)
-  (set-member? (set #\- #\F #\L) t))
+  (set-member? goes-right t))
 
+(define goes-left (set #\- #\7 #\J))
 (define (goes-left? t)
-  (set-member? (set #\- #\7 #\J) t))
+  (set-member? goes-left t))
 
+(define goes-up (set #\| #\L #\J))
 (define (goes-up? t)
-  (set-member? (set #\| #\L #\J) t))
+  (set-member? goes-up t))
 
+(define goes-down (set #\| #\F #\7))
 (define (goes-down? t)
-  (set-member? (set #\| #\F #\7) t))
+  (set-member? goes-down t))
 
 (define (not-open? t)
   (not (equal? #\. t)))
