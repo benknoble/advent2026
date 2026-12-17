@@ -25,21 +25,22 @@
 (struct board [width height pos->trace damaged-locations])
 
 (define (part1 b)
-  (board-cost (fill-traces b)))
+  (match-define-values {b* _} (fill-traces b))
+  (board-cost b*))
 
 (define (fill-traces b)
   (when (debug) (debug-board! b 'fill-traces))
-  (let loop ([b b] [changed-ps #f])
+  (let loop ([b b] [last-changed-ps #f] [all-changed-ps null])
     (define to-check
-      (if changed-ps
-          (neighbors-of-changed-traces b changed-ps)
+      (if last-changed-ps
+          (neighbors-of-changed-traces b last-changed-ps)
           (board-damaged-locations b)))
-    (define-values {b* changed-ps*}
+    (define-values {b* last-changed-ps*}
       (fill-traces-step b to-check))
     (when (debug) (debug-board! b* 'fill-traces))
-    (if (null? changed-ps*)
-        b*
-        (loop b* changed-ps*))))
+    (if (null? last-changed-ps*)
+        (values b* all-changed-ps)
+        (loop b* last-changed-ps* (append last-changed-ps* all-changed-ps)))))
 
 (define (fill-traces-step b check)
   (for/fold ([b b]
