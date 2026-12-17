@@ -28,10 +28,7 @@
   (board-cost (fill-traces b)))
 
 (define (fill-traces b)
-  (when (debug)
-    (displayln 'fill-traces)
-    (displayln (debug-board b))
-    (displayln "--------------------"))
+  (when (debug) (debug-board! b 'fill-traces))
   (let loop ([b b] [changed-ps #f])
     (define to-check
       (if changed-ps
@@ -39,10 +36,7 @@
           (board-damaged-locations b)))
     (define-values {b* changed-ps*}
       (fill-traces-step b to-check))
-    (when (debug)
-      (displayln 'fill-traces)
-      (displayln (debug-board b*))
-      (displayln "--------------------"))
+    (when (debug) (debug-board! b* 'fill-traces))
     (if (null? changed-ps*)
         b*
         (loop b* changed-ps*))))
@@ -168,14 +162,18 @@
              #:when (equal? (board-ref b p*) #\.))
     p*))
 
-(define (debug-board b)
+(define (debug-board! b [msg #f])
   (match-define (board w h _ _) b)
-  (string-join
-   (for/list ([row (in-inclusive-range 0 h)])
-     (list->string
-      (for/list ([col (in-inclusive-range 0 w)])
-        (board-ref b (pos row col)))))
-   "\n"))
+  (define s
+    (string-join
+     (for/list ([row (in-inclusive-range 0 h)])
+       (list->string
+        (for/list ([col (in-inclusive-range 0 w)])
+          (board-ref b (pos row col)))))
+     "\n"))
+  (when msg (displayln msg))
+  (displayln s)
+  (displayln "--------------------"))
 
 (define (board-cost b)
   (match-define (board w h _ _) b)
