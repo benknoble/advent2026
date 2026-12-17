@@ -35,11 +35,7 @@
   (let loop ([b b] [changed-ps #f])
     (define to-check
       (if changed-ps
-          (for*/set ([p (in-list changed-ps)]
-                     [f (in-list (list pos-left pos-right pos-up pos-down))]
-                     #:do [(define p* (f p))]
-                     #:when (equal? (board-ref b p*) #\.))
-            p*)
+          (neighbors-of-changed-traces b changed-ps)
           (board-damaged-locations b)))
     (define-values {b* changed-ps*}
       (fill-traces-step b to-check))
@@ -164,6 +160,13 @@
 (define (not-open? t)
   (not (equal? #\. t)))
 
+
+(define (neighbors-of-changed-traces b changed)
+  (for*/set ([p changed]
+             [f (in-list (list pos-left pos-right pos-up pos-down))]
+             #:do [(define p* (f p))]
+             #:when (equal? (board-ref b p*) #\.))
+    p*))
 
 (define (debug-board b)
   (match-define (board w h _ _) b)
