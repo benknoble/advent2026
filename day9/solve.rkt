@@ -32,21 +32,29 @@
     (displayln 'fill-traces)
     (displayln (debug-board b))
     (displayln "--------------------"))
-  (let loop ([b b])
-    (define-values {b* changed-ps}
-      (fill-traces-step b))
+  (let loop ([b b] [changed-ps #f])
+    (define to-check
+      (if changed-ps
+          (for*/set ([p (in-list changed-ps)]
+                     [f (in-list (list pos-left pos-right pos-up pos-down))]
+                     #:do [(define p* (f p))]
+                     #:when (equal? (board-ref b p*) #\.))
+            p*)
+          (board-damaged-locations b)))
+    (define-values {b* changed-ps*}
+      (fill-traces-step b to-check))
     (when (debug)
       (displayln 'fill-traces)
       (displayln (debug-board b*))
       (displayln "--------------------"))
-    (if (null? changed-ps)
+    (if (null? changed-ps*)
         b*
-        (loop b*))))
+        (loop b* changed-ps*))))
 
-(define (fill-traces-step b)
+(define (fill-traces-step b check)
   (for/fold ([b b]
              [changed-ps null])
-            ([p (in-set (board-damaged-locations b))])
+            ([p (in-set check)])
     (define n (board-neighbors b p))
     (cond
       [(connected-horizontal? n) (values (board-set b p #\-) (cons p changed-ps))]
