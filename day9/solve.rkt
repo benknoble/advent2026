@@ -11,11 +11,16 @@
 (require racket/match
          racket/set
          racket/string
-         qi)
+         (for-syntax racket/base
+                     racket/syntax)
+         syntax/parse/define)
 
 (define debug (make-parameter #f values 'debug))
 
-(struct pos [row col] #:transparent)
+(define pos make-rectangular)
+(define (pos->row+col p)
+  (values (real-part p) (imag-part p)))
+
 ;; a trace is either #\F, #\7, #\L, #\J, #\|, #\-, or a wall (#\#) or damaged trace (#\.)
 (struct board [width height pos->trace damaged-locations])
 
@@ -131,24 +136,25 @@
   (and (not-open? t)
        (not (goes-up? t))))
 
-(define goes-right (set #\- #\F #\L))
-(define (goes-right? t)
-  (set-member? goes-right t))
+(define-syntax-parse-rule (define-goes dir:id)
+  #:with f (format-id #'dir "goes-~a?" #'dir)
+  #:with the-set (format-id #'dir "goes-~a" #'dir)
+  (begin
+    (define the-list (set->list the-set))
+    (define (f t) (member t the-list))))
+
+(define-syntax-parse-rule (define-goes* dir:id ...)
+  (begin (define-goes dir) ...))
 
 (define goes-left (set #\- #\7 #\J))
-(define (goes-left? t)
-  (set-member? goes-left t))
-
+(define goes-right (set #\- #\F #\L))
 (define goes-up (set #\| #\L #\J))
-(define (goes-up? t)
-  (set-member? goes-up t))
-
 (define goes-down (set #\| #\F #\7))
-(define (goes-down? t)
-  (set-member? goes-down t))
+(define-goes* left right up down)
 
 (define (not-open? t)
   (not (equal? #\. t)))
+
 
 (define (debug-board b)
   (match-define (board w h _ _) b)
@@ -179,21 +185,20 @@
       [_ d]))
   (board w h (hash-set p->t p t) d*))
 
-(define (board-neighbors b p)
-  (for/hash ([f (list pos-left pos-right pos-up pos-down)]
-             [k '(left right up down)]
-             #:do [(define p* (f p))
-                   (define t (board-ref b p*))]
-             #:when t)
-    (values k t)))
+(struct neighbors [left right up down])
+(define left neighbors-left)
+(define right neighbors-right)
+(define up neighbors-up)
+(define down neighbors-down)
 
-(define-flow left (hash-ref 'left #f))
-(define-flow right (hash-ref 'right #f))
-(define-flow up (hash-ref 'up #f))
-(define-flow down (hash-ref 'down #f))
+(define (board-neighbors b p)
+  (neighbors (board-ref b (pos-left p))
+             (board-ref b (pos-right p))
+             (board-ref b (pos-up p))
+             (board-ref b (pos-down p))))
 
 (define (trace-cost p t)
-  (match-define (pos row col) p)
+  (define-values {row col} (pos->row+col p))
   (* (+ 1 row (* 1000 col))
      (match t
        [#\| 2]
@@ -205,8 +210,8 @@
        [(or #\# #\.) 0])))
 
 (define (make-pos-dir drow dcol)
-  (match-lambda
-    [(pos row col) (pos (+ row drow) (+ col dcol))]))
+  (λ (p)
+    (+ p (pos drow dcol))))
 
 (define pos-left (make-pos-dir 0 -1))
 (define pos-right (make-pos-dir 0 1))
