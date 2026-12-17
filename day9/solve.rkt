@@ -33,28 +33,29 @@
     (displayln (debug-board b))
     (displayln "--------------------"))
   (let loop ([b b])
-    (define b* (fill-traces-step b))
+    (define-values {b* changed-ps}
+      (fill-traces-step b))
     (when (debug)
       (displayln 'fill-traces)
       (displayln (debug-board b*))
       (displayln "--------------------"))
-    (if (equal? (board-pos->trace b)
-                (board-pos->trace b*))
+    (if (null? changed-ps)
         b*
         (loop b*))))
 
 (define (fill-traces-step b)
-  (for/fold ([b b])
+  (for/fold ([b b]
+             [changed-ps null])
             ([p (in-set (board-damaged-locations b))])
     (define n (board-neighbors b p))
     (cond
-      [(connected-horizontal? n) (board-set b p #\-)]
-      [(connected-vertical? n) (board-set b p #\|)]
-      [(connected-F? n) (board-set b p #\F)]
-      [(connected-7? n) (board-set b p #\7)]
-      [(connected-L? n) (board-set b p #\L)]
-      [(connected-J? n) (board-set b p #\J)]
-      [else b])))
+      [(connected-horizontal? n) (values (board-set b p #\-) (cons p changed-ps))]
+      [(connected-vertical? n)   (values (board-set b p #\|) (cons p changed-ps))]
+      [(connected-F? n)          (values (board-set b p #\F) (cons p changed-ps))]
+      [(connected-7? n)          (values (board-set b p #\7) (cons p changed-ps))]
+      [(connected-L? n)          (values (board-set b p #\L) (cons p changed-ps))]
+      [(connected-J? n)          (values (board-set b p #\J) (cons p changed-ps))]
+      [else                      (values b changed-ps)])))
 
 (define (connected-horizontal? n)
   (or (and (goes-right? (left n))
