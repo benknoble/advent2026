@@ -170,7 +170,15 @@
      (for/list ([row (in-inclusive-range 0 h)])
        (list->string
         (for/list ([col (in-inclusive-range 0 w)])
-          (board-ref b (pos row col)))))
+          (match (board-ref b (pos row col))
+            [#\- #\─]
+            [#\| #\│]
+            [#\F #\┌]
+            [#\7 #\┐]
+            [#\L #\└]
+            [#\J #\┘]
+            [#\# #\█]
+            [#\. #\□]))))
      "\n"))
   (parameterize ([current-output-port (current-error-port)])
     (when msg (displayln msg))
