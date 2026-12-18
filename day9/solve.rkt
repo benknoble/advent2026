@@ -29,7 +29,7 @@
   (board-cost b*))
 
 (define (fill-traces b)
-  (when (debug) (debug-board! b 'fill-traces))
+  (debug-board! b 'fill-traces)
   (let loop ([b b] [last-changed-ps #f] [all-changed-ps null])
     (define to-check
       (if last-changed-ps
@@ -37,7 +37,7 @@
           (board-damaged-locations b)))
     (define-values {b* last-changed-ps*}
       (fill-traces-step b to-check))
-    (when (debug) (debug-board! b* 'fill-traces))
+    (debug-board! b* 'fill-traces)
     (if (null? last-changed-ps*)
         (values b* all-changed-ps)
         (loop b* last-changed-ps* (append last-changed-ps* all-changed-ps)))))
@@ -164,26 +164,27 @@
     p*))
 
 (define (debug-board! b [msg #f])
-  (match-define (board w h _ _) b)
-  (define s
-    (string-join
-     (for/list ([row (in-inclusive-range 0 h)])
-       (list->string
-        (for/list ([col (in-inclusive-range 0 w)])
-          (match (board-ref b (pos row col))
-            [#\- #\─]
-            [#\| #\│]
-            [#\F #\┌]
-            [#\7 #\┐]
-            [#\L #\└]
-            [#\J #\┘]
-            [#\# #\█]
-            [#\. #\□]))))
-     "\n"))
-  (parameterize ([current-output-port (current-error-port)])
-    (when msg (displayln msg))
-    (displayln s)
-    (newline)))
+  (when (debug)
+    (match-define (board w h _ _) b)
+    (define s
+      (string-join
+       (for/list ([row (in-inclusive-range 0 h)])
+         (list->string
+          (for/list ([col (in-inclusive-range 0 w)])
+            (match (board-ref b (pos row col))
+              [#\- #\─]
+              [#\| #\│]
+              [#\F #\┌]
+              [#\7 #\┐]
+              [#\L #\└]
+              [#\J #\┘]
+              [#\# #\█]
+              [#\. #\□]))))
+       "\n"))
+    (parameterize ([current-output-port (current-error-port)])
+      (when msg (displayln msg))
+      (displayln s)
+      (newline))))
 
 (define (board-cost b)
   (match-define (board w h _ _) b)
