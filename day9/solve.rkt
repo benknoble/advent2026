@@ -172,9 +172,10 @@
         (for/list ([col (in-inclusive-range 0 w)])
           (board-ref b (pos row col)))))
      "\n"))
-  (when msg (displayln msg))
-  (displayln s)
-  (displayln "--------------------"))
+  (parameterize ([current-output-port (current-error-port)])
+    (when msg (displayln msg))
+    (displayln s)
+    (displayln "--------------------")))
 
 (define (board-cost b)
   (match-define (board w h _ _) b)
