@@ -183,7 +183,7 @@
   (parameterize ([current-output-port (current-error-port)])
     (when msg (displayln msg))
     (displayln s)
-    (displayln "--------------------")))
+    (newline)))
 
 (define (board-cost b)
   (match-define (board w h _ _) b)
