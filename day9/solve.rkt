@@ -189,13 +189,12 @@
          ;; from the previous choice faster.
          #;(argmin (λ (c) (set-count (cdr c)))
                    (hash->list cs))
-         (car
-          (sort (hash->list cs)
-                (match-lambda**
-                  [{(cons pos1 (app set-count N1)) (cons pos2 (app set-count N2))}
-                   (if (= N1 N2)
-                       (< (cantor pos1) (cantor pos2))
-                       (< N1 N2))]))))
+         (min< (hash->list cs)
+               (match-lambda**
+                 [{(cons pos1 (app set-count N1)) (cons pos2 (app set-count N2))}
+                  (if (= N1 N2)
+                      (< (cantor pos1) (cantor pos2))
+                      (< N1 N2))])))
        (debug-msg! `(small-set ,pos ,choices))
        (define cs-without-pos (hash-remove cs pos))
        (let try-choice ([choices choices])
@@ -446,3 +445,9 @@
     (values (hash-set pos->trace p trace)
             (if (equal? trace #\.) (set-add d p) d)
             row col)))
+
+;; more efficient than "car over sort": single pass, less memory
+(define (min< xs <)
+  (for/fold ([min (car xs)])
+            ([x (in-list (cdr xs))])
+    (if (< x min) x min)))
